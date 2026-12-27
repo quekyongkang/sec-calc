@@ -120,7 +120,7 @@
     //  Keep the same deployment when you update the code (Edit > New version),
     //  so this URL never changes.
     // =====================================================================
-    const APP_URL = 'https://script.google.com/macros/s/PASTE_YOUR_DEPLOYMENT_ID/exec';
+    const APP_URL = 'https://script.google.com/macros/s/AKfycbyiHAqc4Nh_Azk8Y62Yz5aPyq6oqJ4OoGMfSiEF7EojkwP9FFSHMNdj0ju0pwP9aRFRqQ/exec';
 
     // How long to wait before offering the "open directly" link (milliseconds).
     const SLOW_LOAD_MS = 15000;
