@@ -5,7 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SEC Aggregate Score Calculator</title>
   <meta name="description" content="Work out your Secondary Education Certificate (SEC) aggregate scores for post-secondary admissions.">
-  <meta name="theme-color" content="#2c3e50">
+  <!-- Phone top/bottom bar colour. Follows the device first; the app then sends its own theme. -->
+  <meta name="theme-color" content="#E3EAF1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0A0F18" media="(prefers-color-scheme: dark)">
+  <script>
+    // Use the theme the app last told us about, so the bars match from the first paint.
+    (function () {
+      var t = null; try { t = localStorage.getItem('secTheme'); } catch (e) {}
+      if (t === 'light' || t === 'dark') {
+        var c = t === 'dark' ? '#0A0F18' : '#E3EAF1';
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', c); });
+        document.documentElement.style.background = c;
+      }
+    })();
+  </script>
 
   <!-- Link previews (WhatsApp, Telegram, Teams, etc.) -->
   <meta property="og:type" content="website">
@@ -24,10 +37,12 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: #f8f9fa;
+      background: #E3EAF1;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #2c3e50;
     }
+
+    @media (prefers-color-scheme: dark) { html, body { background: #0A0F18; } }
 
     /* The web app fills the whole screen. dvh avoids the iOS/Android address-bar jump. */
     #app-frame {
@@ -103,7 +118,7 @@
 
   <iframe
     id="app-frame"
-    title="SEC Aggregate Score Calculator"
+    aria-label="SEC Aggregate Score Calculator"
     allow="clipboard-write"
     referrerpolicy="strict-origin-when-cross-origin"></iframe>
 
@@ -120,7 +135,7 @@
     //  Keep the same deployment when you update the code (Edit > New version),
     //  so this URL never changes.
     // =====================================================================
-    const APP_URL = 'https://script.google.com/macros/s/AKfycbyiHAqc4Nh_Azk8Y62Yz5aPyq6oqJ4OoGMfSiEF7EojkwP9FFSHMNdj0ju0pwP9aRFRqQ/exec';
+    const APP_URL = 'https://script.google.com/macros/s/PASTE_YOUR_DEPLOYMENT_ID/exec';
 
     // How long to wait before offering the "open directly" link (milliseconds).
     const SLOW_LOAD_MS = 15000;
@@ -190,6 +205,16 @@
           // Sent instead of window.top.location = scriptUrl (e.g. when the app goes
           // into maintenance mode mid-session). Reloads the app inside this page.
           loadApp();
+          break;
+        case 'sec-calc-theme':
+          // Match the phone's top and bottom bars (and any overscroll area) to the app's theme.
+          if (data.theme === 'light' || data.theme === 'dark') {
+            const c = data.theme === 'dark' ? '#0A0F18' : '#E3EAF1';
+            document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c));
+            document.documentElement.style.background = c;
+            document.body.style.background = c;
+            try { localStorage.setItem('secTheme', data.theme); } catch (e) {}
+          }
           break;
         case 'sec-calc-title':
           if (typeof data.title === 'string' && data.title.length < 200) {
