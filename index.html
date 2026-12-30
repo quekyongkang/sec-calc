@@ -318,6 +318,13 @@
           // The app follows the device theme too; this keeps the bars right if the two ever differ.
           if (data.theme === 'light' || data.theme === 'dark') applyBars(data.theme);
           break;
+        case 'sec-calc-pdf':
+          // "Save as PDF" in the app: the PDF arrives as base64 and is downloaded from this page,
+          // because downloads from inside the app's frames are blocked in some browsers (iPhone Safari).
+          if (typeof data.data === 'string' && data.data.length < 15000000) {
+            savePdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
+          }
+          break;
         case 'sec-calc-title':
           if (typeof data.title === 'string' && data.title.length < 200) {
             document.title = data.title;
@@ -325,6 +332,24 @@
           break;
       }
     });
+
+    function savePdf(name, base64) {
+      try {
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (e) {
+        console.error('Could not save the PDF', e);
+      }
+    }
 
     loadApp();
   </script>
