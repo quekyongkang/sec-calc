@@ -92,6 +92,15 @@
        in place instead of rolling (see startPathwayReel). */
 
     #loader p { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 500; }
+    /* Animated "..." for loading text: no dot, one, two, three, then back to none. */
+    .dots { display: inline-block; white-space: nowrap; }
+    .dots i { font-style: normal; opacity: 0; animation: 1.6s step-end infinite; }
+    .dots i:nth-child(1) { animation-name: dot1; } .dots i:nth-child(2) { animation-name: dot2; } .dots i:nth-child(3) { animation-name: dot3; }
+    @keyframes dot1 { 0% { opacity: 0; } 25% { opacity: 1; } }
+    @keyframes dot2 { 0% { opacity: 0; } 50% { opacity: 1; } }
+    @keyframes dot3 { 0% { opacity: 0; } 75% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .dots i { animation: none; opacity: 1; } }
+    
 
     /* Dark device theme. Kept last so it wins over the light colours above: newer iPhone Safari
        colours its top and bottom bars from the full-screen frame, so the frame must turn dark too. */
@@ -101,6 +110,11 @@
         --bg: #0A0F18; --surf: #172131; --ink: #E6EDF5; --muted: #8C9BAD; --line: #334155;
         --disp: #123B2E; --key: #243044; --pri: #34D399; --onpri: #0A1A14; --sh: 0 8px 24px rgba(0,0,0,.4);
       }
+    }
+    @media print {
+      /* Printing this page is turned off: use the Print / Save as PDF button in the calculator. */
+      body > * { display: none !important; }
+      body::before { content: "To print your results, please use the Print / Save as PDF button on the results page of the SEC Score Calculator."; display: block; padding: 40px; font: 16px/1.6 Arial, Helvetica, sans-serif; color: #10233A; background: #FFFFFF; }
     }
   </style>
 </head>
@@ -113,7 +127,7 @@
       </div>
       <div class="keys"><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key eq" data-eq>=</span></div>
     </div>
-    <p>Loading the SEC Score Calculator...</p>
+    <p>Loading the SEC Score Calculator<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
   </div>
 
   <iframe
@@ -323,6 +337,7 @@
           // because downloads from inside the app's frames are blocked in some browsers (iPhone Safari).
           if (typeof data.data === 'string' && data.data.length < 15000000) {
             savePdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
+            try { event.source.postMessage({ type: 'sec-calc-pdf-ok' }, event.origin); } catch (e) {}
           }
           break;
         case 'sec-calc-title':
@@ -350,6 +365,11 @@
         console.error('Could not save the PDF', e);
       }
     }
+
+    // Ctrl+P / Cmd+P on this page: the browser's own print is turned off.
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) e.preventDefault();
+    }, true);
 
     loadApp();
   </script>
