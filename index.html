@@ -33,11 +33,6 @@
       color: #2c3e50;
     }
 
-    @media (prefers-color-scheme: dark) {
-      html, body, #app-frame, #loader { background: #0A0F18; color: #E6EDF5; }
-      .spinner { border-color: #1E5A45; border-top-color: #34D399; }
-    }
-
     /* The web app fills the whole screen. dvh avoids the iOS/Android address-bar jump. */
     #app-frame {
       position: fixed;
@@ -81,6 +76,12 @@
 
     #loader p { margin: 0; font-size: 16px; line-height: 1.6; }
 
+    /* Dark device theme. Kept last so it wins over the light colours above: newer iPhone Safari
+       colours its top and bottom bars from the full-screen frame, so the frame must turn dark too. */
+    @media (prefers-color-scheme: dark) {
+      html, body, #app-frame, #loader { background: #0A0F18; color: #E6EDF5; }
+      .spinner { border-color: #1E5A45; border-top-color: #34D399; }
+    }
   </style>
 </head>
 <body>
