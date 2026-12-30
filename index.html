@@ -108,7 +108,12 @@
       0%, 40%, 100% { background: var(--key); transform: none; }
       10%, 22% { background: var(--pri); transform: scale(.88); }
     }
-    @media (prefers-reduced-motion: reduce) { .reel, .key.tap { animation: none; } }
+    /* Reduce Motion on (phone or computer setting): the names still change, but swap in place
+       instead of rolling, and the keys stay still. */
+    @media (prefers-reduced-motion: reduce) {
+      .reel { animation-timing-function: steps(1, end); }
+      .key.tap { animation: none; }
+    }
 
     #loader p { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 500; }
 
