@@ -84,15 +84,12 @@
     .ldr-agg { font: 700 22px/28px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--pri); letter-spacing: .01em; }
     .keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .key { display: block; height: 22px; border-radius: 6px; background: var(--key); }
-    .key.tap { animation: tap 1.6s ease-in-out infinite; }
+    .key { transition: background-color .12s ease, transform .12s ease; }
+    .key.is-pressed { background: var(--pri); transform: scale(.88); }
+    .key.eq.is-pressed { filter: brightness(1.15); }
     .key.eq { background: var(--pri); color: var(--onpri); font: 700 15px/22px system-ui, sans-serif; }
-    @keyframes tap {
-      0%, 40%, 100% { background: var(--key); transform: none; }
-      10%, 22% { background: var(--pri); transform: scale(.88); }
-    }
     /* Reduce Motion on (phone or computer setting): the keys stay still, and the names swap
        in place instead of rolling (see startPathwayReel). */
-    @media (prefers-reduced-motion: reduce) { .key.tap { animation: none; } }
 
     #loader p { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 500; }
 
@@ -114,7 +111,7 @@
       <div class="screen" id="ldrScreen">
         <span class="ldr-reel"><span class="ldr-row"><span class="ldr-path">Junior College</span><span class="ldr-agg">L1R4</span></span></span>
       </div>
-      <div class="keys"><span class="key tap" style="animation-delay: 0s"></span><span class="key tap" style="animation-delay: 0.7s"></span><span class="key tap" style="animation-delay: 0.35s"></span><span class="key tap" style="animation-delay: 1.05s"></span><span class="key tap" style="animation-delay: 0.2s"></span><span class="key tap" style="animation-delay: 0.9s"></span><span class="key tap" style="animation-delay: 0.55s"></span><span class="key tap" style="animation-delay: 1.25s"></span><span class="key tap" style="animation-delay: 0.45s"></span><span class="key tap" style="animation-delay: 1.15s"></span><span class="key tap" style="animation-delay: 0.8s"></span><span class="key eq">=</span></div>
+      <div class="keys"><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key" data-key></span><span class="key eq" data-eq>=</span></div>
     </div>
     <p>Loading the SEC Score Calculator...</p>
   </div>
@@ -174,10 +171,46 @@
       screen.textContent = '';
       screen.appendChild(reel);
       var current = null, timer = null, stopped = false;
+      // Keys: a random key is pressed every moment (never the same one twice in a row),
+      // and = is pressed each time a new name comes up. Still with Reduce Motion on.
+      var calc = screen.parentNode;
+      var keys = calc ? Array.prototype.slice.call(calc.querySelectorAll('[data-key]')) : [];
+      var eq = calc ? calc.querySelector('[data-eq]') : null;
+      var keyTimer = null, lastKey = -1;
+      function press(el) {
+        if (!el) return;
+        el.classList.add('is-pressed');
+        setTimeout(function () { el.classList.remove('is-pressed'); }, 170);
+      }
+      function tapKeys() {
+        if (stopped || !keys.length) return;
+        var i;
+        do { i = Math.floor(Math.random() * keys.length); } while (keys.length > 1 && i === lastKey);
+        lastKey = i;
+        press(keys[i]);
+        keyTimer = setTimeout(tapKeys, 180 + Math.random() * 160);
+      }
+      if (!reduce) tapKeys();
 
+      // One full cycle: all 15 pairs once each, in a random order, before any repeats.
+      // Neighbours always come from different groups, also where one cycle meets the next.
+      var queue = [];
+      function newCycle(lastGroup) {
+        for (var tries = 0; tries < 500; tries++) {
+          var left = ITEMS.slice(), out = [], prev = lastGroup, ok = true;
+          while (left.length) {
+            var pool = left.filter(function (it) { return it[0] !== prev; });
+            if (!pool.length) { ok = false; break; }
+            var it = pool[Math.floor(Math.random() * pool.length)];
+            out.push(it); left.splice(left.indexOf(it), 1); prev = it[0];
+          }
+          if (ok) return out;
+        }
+        return ITEMS.slice(); // never reached in practice
+      }
       function pick() {
-        var pool = ITEMS.filter(function (it) { return !current || it[0] !== current[0]; });
-        return pool[Math.floor(Math.random() * pool.length)];
+        if (!queue.length) queue = newCycle(current ? current[0] : null);
+        return queue.shift();
       }
       function makeRow(it) {
         var row = document.createElement('span'); row.className = 'ldr-row';
@@ -188,6 +221,7 @@
       }
       function next() {
         if (stopped) return;
+        if (current && !reduce) press(eq);
         var it = pick(); current = it;
         if (reduce || !reel.firstChild) {
           reel.textContent = ''; reel.appendChild(makeRow(it));
@@ -205,7 +239,7 @@
         timer = setTimeout(next, 1000);
       }
       next();
-      return function stop() { stopped = true; clearTimeout(timer); };
+      return function stop() { stopped = true; clearTimeout(timer); clearTimeout(keyTimer); };
     }
 
     let stopReel = null;
