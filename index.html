@@ -332,12 +332,12 @@
           // The app follows the device theme too; this keeps the bars right if the two ever differ.
           if (data.theme === 'light' || data.theme === 'dark') applyBars(data.theme);
           break;
-        case 'sec-calc-pdf':
-          // "Save as PDF" in the app: the PDF arrives as base64 and is downloaded from this page,
-          // because downloads from inside the app's frames are blocked in some browsers (iPhone Safari).
+        case 'sec-calc-pdf-print':
+          // "Print / Save as PDF" in the app: the PDF arrives as base64; this page opens the print
+          // pop-up with it (PDFs can't be shown inside Google's frames). Tell the app it arrived.
           if (typeof data.data === 'string' && data.data.length < 15000000) {
-            savePdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
             try { event.source.postMessage({ type: 'sec-calc-pdf-ok' }, event.origin); } catch (e) {}
+            printPdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
           }
           break;
         case 'sec-calc-title':
@@ -348,22 +348,63 @@
       }
     });
 
-    function savePdf(name, base64) {
-      try {
-        const bin = atob(base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } catch (e) {
-        console.error('Could not save the PDF', e);
-      }
+    // Prints the PDF through a hidden frame. iPhone and iPad can't print a PDF that way, so there
+    // (and if printing fails anywhere) a small box offers "Open PDF", where it can be printed,
+    // shared or saved.
+    let pdfUrl = null;
+    function printPdf(name, base64) {
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+      pdfUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIOS) { showPdfBox(name); return; }
+
+      let pf = document.getElementById('pdf-print-frame');
+      if (pf) pf.remove();
+      pf = document.createElement('iframe');
+      pf.id = 'pdf-print-frame';
+      pf.title = 'PDF for printing';
+      pf.setAttribute('aria-hidden', 'true');
+      pf.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+      let printed = false;
+      pf.onload = () => {
+        // Give the PDF viewer a moment to draw the pages before printing.
+        setTimeout(() => {
+          printed = true;
+          try { pf.contentWindow.focus(); pf.contentWindow.print(); } catch (e) { showPdfBox(name); }
+        }, 400);
+      };
+      pf.src = pdfUrl;
+      document.body.appendChild(pf);
+      setTimeout(() => { if (!printed) showPdfBox(name); }, 8000);
+    }
+
+    function showPdfBox(name) {
+      let box = document.getElementById('pdf-box');
+      if (box) box.remove();
+      box = document.createElement('div');
+      box.id = 'pdf-box';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Your PDF is ready');
+      box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,35,58,.42);font-family:Arial,Helvetica,sans-serif;';
+      box.innerHTML =
+        '<div style="background:#fff;color:#10233A;border-radius:16px;padding:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(16,35,58,.28)">' +
+        '<p style="margin:0 0 6px;font-size:18px;font-weight:bold">Your PDF is ready</p>' +
+        '<p style="margin:0 0 18px;font-size:14px;line-height:20px;color:#3C5064">Open it to print it, share it or save it.</p>' +
+        '<a id="pdf-open" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:12px;background:#047857;color:#fff;font-weight:bold;text-decoration:none;font-size:15px">Open PDF</a>' +
+        '<button type="button" id="pdf-close" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid #D6DEE6;background:#fff;color:#10233A;font-size:15px;font-weight:bold;cursor:pointer">Close</button></div>';
+      document.body.appendChild(box);
+      const open = box.querySelector('#pdf-open');
+      open.href = pdfUrl;
+      open.setAttribute('download', name);
+      // iPhone Safari opens the PDF in a new tab from a normal link; "download" is only a hint.
+      if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) open.removeAttribute('download');
+      open.addEventListener('click', () => setTimeout(() => box.remove(), 300));
+      box.querySelector('#pdf-close').addEventListener('click', () => box.remove());
+      open.focus();
     }
 
     // Ctrl+P / Cmd+P on this page: the browser's own print is turned off.
