@@ -77,43 +77,22 @@
       flex-direction: column;
       gap: 10px;
     }
-    .screen { border-radius: 10px; background: var(--disp); padding: 0 12px; height: 64px; overflow: hidden; }
-    .reel { display: block; animation: reel 15s cubic-bezier(.5,0,.3,1) infinite; }
-    .row { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; height: 64px; text-align: right; }
-    .path { font: 600 11px/14px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--muted); }
-    .agg { font: 700 22px/28px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--pri); letter-spacing: .01em; }
+    .screen { display: block; border-radius: 10px; background: var(--disp); padding: 0 12px; height: 64px; overflow: hidden; }
+    .ldr-reel { display: block; }
+    .ldr-row { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; height: 64px; text-align: right; }
+    .ldr-path { font: 600 11px/14px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--muted); }
+    .ldr-agg { font: 700 22px/28px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--pri); letter-spacing: .01em; }
     .keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .key { display: block; height: 22px; border-radius: 6px; background: var(--key); }
     .key.tap { animation: tap 1.6s ease-in-out infinite; }
     .key.eq { background: var(--pri); color: var(--onpri); font: 700 15px/22px system-ui, sans-serif; }
-    @keyframes reel {
-      0.00%, 4.80% { transform: translateY(-0px); }
-      6.67%, 11.47% { transform: translateY(-64px); }
-      13.33%, 18.13% { transform: translateY(-128px); }
-      20.00%, 24.80% { transform: translateY(-192px); }
-      26.67%, 31.47% { transform: translateY(-256px); }
-      33.33%, 38.13% { transform: translateY(-320px); }
-      40.00%, 44.80% { transform: translateY(-384px); }
-      46.67%, 51.47% { transform: translateY(-448px); }
-      53.33%, 58.13% { transform: translateY(-512px); }
-      60.00%, 64.80% { transform: translateY(-576px); }
-      66.67%, 71.47% { transform: translateY(-640px); }
-      73.33%, 78.13% { transform: translateY(-704px); }
-      80.00%, 84.80% { transform: translateY(-768px); }
-      86.67%, 91.47% { transform: translateY(-832px); }
-      93.33%, 98.13% { transform: translateY(-896px); }
-      100% { transform: translateY(-960px); }
-    }
     @keyframes tap {
       0%, 40%, 100% { background: var(--key); transform: none; }
       10%, 22% { background: var(--pri); transform: scale(.88); }
     }
-    /* Reduce Motion on (phone or computer setting): the names still change, but swap in place
-       instead of rolling, and the keys stay still. */
-    @media (prefers-reduced-motion: reduce) {
-      .reel { animation-timing-function: steps(1, end); }
-      .key.tap { animation: none; }
-    }
+    /* Reduce Motion on (phone or computer setting): the keys stay still, and the names swap
+       in place instead of rolling (see startPathwayReel). */
+    @media (prefers-reduced-motion: reduce) { .key.tap { animation: none; } }
 
     #loader p { margin: 0; font-size: 16px; line-height: 1.6; font-weight: 500; }
 
@@ -132,25 +111,8 @@
 
   <div id="loader" role="status" aria-live="polite">
     <div class="calc" aria-hidden="true">
-      <div class="screen">
-        <span class="reel">
-          <span class="row"><span class="path">Junior College</span><span class="agg">L1R4</span></span>
-          <span class="row"><span class="path">Millennia Institute</span><span class="agg">L1R4</span></span>
-          <span class="row"><span class="path">Polytechnic</span><span class="agg">ELR2B2-A</span></span>
-          <span class="row"><span class="path">Polytechnic</span><span class="agg">ELR2B2-B</span></span>
-          <span class="row"><span class="path">Polytechnic</span><span class="agg">ELR2B2-C</span></span>
-          <span class="row"><span class="path">Polytechnic</span><span class="agg">ELR2B2-D</span></span>
-          <span class="row"><span class="path">Polytechnic Foundation Programme</span><span class="agg">ELMAB3</span></span>
-          <span class="row"><span class="path">Arts Institutions</span><span class="agg">Diploma</span></span>
-          <span class="row"><span class="path">NAFA Foundation</span><span class="agg">Programme</span></span>
-          <span class="row"><span class="path">ITE 2-Year</span><span class="agg">ELMAB3</span></span>
-          <span class="row"><span class="path">ITE 3-Year</span><span class="agg">R2B2</span></span>
-          <span class="row"><span class="path">ITE 3-Year</span><span class="agg">R1B3-A</span></span>
-          <span class="row"><span class="path">ITE 3-Year</span><span class="agg">R1B3-B</span></span>
-          <span class="row"><span class="path">ITE 3-Year</span><span class="agg">R1B3-C</span></span>
-          <span class="row"><span class="path">ITE 3-Year</span><span class="agg">B4</span></span>
-          <span class="row"><span class="path">Junior College</span><span class="agg">L1R4</span></span>
-        </span>
+      <div class="screen" id="ldrScreen">
+        <span class="ldr-reel"><span class="ldr-row"><span class="ldr-path">Junior College</span><span class="ldr-agg">L1R4</span></span></span>
       </div>
       <div class="keys"><span class="key tap" style="animation-delay: 0s"></span><span class="key tap" style="animation-delay: 0.7s"></span><span class="key tap" style="animation-delay: 0.35s"></span><span class="key tap" style="animation-delay: 1.05s"></span><span class="key tap" style="animation-delay: 0.2s"></span><span class="key tap" style="animation-delay: 0.9s"></span><span class="key tap" style="animation-delay: 0.55s"></span><span class="key tap" style="animation-delay: 1.25s"></span><span class="key tap" style="animation-delay: 0.45s"></span><span class="key tap" style="animation-delay: 1.15s"></span><span class="key tap" style="animation-delay: 0.8s"></span><span class="key eq">=</span></div>
     </div>
@@ -193,13 +155,95 @@
       }
     }
 
+    // Rolls the calculator screen through the pathways and aggregate types in a random order.
+    // Each name is followed by one from a different group (JC/MI, Poly, PFP, Arts, NAFA, ITE),
+    // so it jumps around. With Reduce Motion on, the names swap in place instead of rolling.
+    function startPathwayReel(screen) {
+      var ITEMS = [
+        ['jc', 'Junior College', 'L1R4'], ['jc', 'Millennia Institute', 'L1R4'],
+        ['poly', 'Polytechnic', 'ELR2B2-A'], ['poly', 'Polytechnic', 'ELR2B2-B'],
+        ['poly', 'Polytechnic', 'ELR2B2-C'], ['poly', 'Polytechnic', 'ELR2B2-D'],
+        ['pfp', 'Polytechnic Foundation Programme', 'ELMAB3'],
+        ['arts', 'Arts Institutions', 'Diploma'], ['nafa', 'NAFA Foundation', 'Programme'],
+        ['ite', 'ITE 2-Year', 'ELMAB3'], ['ite', 'ITE 3-Year', 'R2B2'], ['ite', 'ITE 3-Year', 'R1B3-A'],
+        ['ite', 'ITE 3-Year', 'R1B3-B'], ['ite', 'ITE 3-Year', 'R1B3-C'], ['ite', 'ITE 3-Year', 'B4']
+      ];
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reel = document.createElement('span');
+      reel.className = 'ldr-reel';
+      screen.textContent = '';
+      screen.appendChild(reel);
+      var current = null, timer = null, stopped = false;
+
+      function pick() {
+        var pool = ITEMS.filter(function (it) { return !current || it[0] !== current[0]; });
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      function makeRow(it) {
+        var row = document.createElement('span'); row.className = 'ldr-row';
+        var p = document.createElement('span'); p.className = 'ldr-path'; p.textContent = it[1];
+        var a = document.createElement('span'); a.className = 'ldr-agg'; a.textContent = it[2];
+        row.appendChild(p); row.appendChild(a);
+        return row;
+      }
+      function next() {
+        if (stopped) return;
+        var it = pick(); current = it;
+        if (reduce || !reel.firstChild) {
+          reel.textContent = ''; reel.appendChild(makeRow(it));
+        } else {
+          reel.appendChild(makeRow(it));
+          var h = reel.firstChild.offsetHeight;
+          reel.style.transition = 'transform .3s cubic-bezier(.5,0,.3,1)';
+          reel.style.transform = 'translateY(-' + h + 'px)';
+          setTimeout(function () {
+            while (reel.childNodes.length > 1) reel.removeChild(reel.firstChild);
+            reel.style.transition = 'none';
+            reel.style.transform = 'none';
+          }, 320);
+        }
+        timer = setTimeout(next, 1000);
+      }
+      next();
+      return function stop() { stopped = true; clearTimeout(timer); };
+    }
+
+    let stopReel = null;
     function showLoader() {
       loader.classList.remove('hidden');
+      if (!stopReel) stopReel = startPathwayReel(document.getElementById('ldrScreen'));
     }
 
     function hideLoader() {
       clearTimeout(fallbackHideTimer);
       loader.classList.add('hidden');
+      // Stop once the fade-out has finished.
+      setTimeout(() => { if (loader.classList.contains('hidden') && stopReel) { stopReel(); stopReel = null; } }, 400);
+    }
+
+    // ---- Phone top and bottom bars follow light or dark mode, also when it changes later ----
+    // Newer iPhone Safari colours its bars from the page background, older browsers from
+    // theme-color, so both are set. Safari only notices a new theme-color when the tag is replaced.
+    function applyBars(theme) {
+      const c = theme === 'dark' ? '#0A0F18' : '#E3EAF1';
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+        const fresh = document.createElement('meta');
+        fresh.name = 'theme-color';
+        fresh.content = c;
+        m.replaceWith(fresh);
+      });
+      document.documentElement.style.background = c;
+      document.body.style.background = c;
+      frame.style.background = c;
+    }
+    const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (darkQuery) {
+      const onScheme = () => applyBars(darkQuery.matches ? 'dark' : 'light');
+      if (darkQuery.addEventListener) darkQuery.addEventListener('change', onScheme);
+      else if (darkQuery.addListener) darkQuery.addListener(onScheme);
+      // Phones may pause a page in the background; check again when it comes back.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) onScheme(); });
+      window.addEventListener('pageshow', onScheme);
     }
 
     // embed=1 tells doGet() it is inside this wrapper (see apps-script-changes.md).
@@ -238,12 +282,7 @@
           break;
         case 'sec-calc-theme':
           // The app follows the device theme too; this keeps the bars right if the two ever differ.
-          if (data.theme === 'light' || data.theme === 'dark') {
-            const c = data.theme === 'dark' ? '#0A0F18' : '#E3EAF1';
-            document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c));
-            document.documentElement.style.background = c;
-            document.body.style.background = c;
-          }
+          if (data.theme === 'light' || data.theme === 'dark') applyBars(data.theme);
           break;
         case 'sec-calc-title':
           if (typeof data.title === 'string' && data.title.length < 200) {
