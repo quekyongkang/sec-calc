@@ -336,7 +336,7 @@
           // "Print / Save as PDF" in the app: the PDF arrives as base64; this page opens the print
           // pop-up with it (PDFs can't be shown inside Google's frames). Tell the app it arrived.
           if (typeof data.data === 'string' && data.data.length < 15000000) {
-            try { event.source.postMessage({ type: 'sec-calc-pdf-ok' }, event.origin); } catch (e) {}
+            try { event.source.postMessage({ type: 'sec-calc-pdf-ok', v: 2 }, event.origin); } catch (e) {}
             printPdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
           }
           break;
@@ -394,8 +394,10 @@
         '<div style="background:#fff;color:#10233A;border-radius:16px;padding:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 24px 60px rgba(16,35,58,.28)">' +
         '<p style="margin:0 0 6px;font-size:18px;font-weight:bold">Your PDF is ready</p>' +
         '<p style="margin:0 0 18px;font-size:14px;line-height:20px;color:#3C5064">Open it to print it, share it or save it.</p>' +
-        '<a id="pdf-open" target="_blank" rel="noopener" style="display:block;padding:13px;border-radius:12px;background:#047857;color:#fff;font-weight:bold;text-decoration:none;font-size:15px">Open PDF</a>' +
-        '<button type="button" id="pdf-close" style="margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid #D6DEE6;background:#fff;color:#10233A;font-size:15px;font-weight:bold;cursor:pointer">Close</button></div>';
+        '<div style="display:flex;gap:10px">' +
+        '<button type="button" id="pdf-close" style="flex:1;min-width:0;padding:13px 8px;border-radius:12px;border:1px solid #D6DEE6;background:#fff;color:#10233A;font:bold 15px/20px Arial,Helvetica,sans-serif;cursor:pointer">Close</button>' +
+        '<a id="pdf-open" target="_blank" rel="noopener" style="flex:1;min-width:0;display:block;padding:14px 8px;border-radius:12px;background:#047857;color:#fff;font:bold 15px/20px Arial,Helvetica,sans-serif;text-decoration:none">Open PDF</a>' +
+        '</div></div>';
       document.body.appendChild(box);
       const open = box.querySelector('#pdf-open');
       open.href = pdfUrl;
