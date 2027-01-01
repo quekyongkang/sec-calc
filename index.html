@@ -298,7 +298,7 @@
     // Any query string on this page (e.g. ?utm_source=...) is passed through.
     function buildAppUrl() {
       const url = new URL(APP_URL);
-      new URLSearchParams(window.location.search).forEach((v, k) => url.searchParams.set(k, v));
+      new URLSearchParams(window.location.search).forEach((v, k) => { if (k !== 'view') url.searchParams.set(k, v); });
       url.searchParams.set('embed', '1');
       return url.toString();
     }
@@ -339,6 +339,12 @@
             try { event.source.postMessage({ type: 'sec-calc-pdf-ok', v: 2 }, event.origin); } catch (e) {}
             printPdf(typeof data.name === 'string' && /^[\w.-]{1,80}\.pdf$/.test(data.name) ? data.name : 'SEC_Aggregate_Scores.pdf', data.data);
           }
+          break;
+        case 'sec-calc-nav':
+          // The app moved between the form and the results page: add a step to the address so the
+          // browser's Back and Forward buttons work (see "Back and Forward" below).
+          appWindow = event.source; appOrigin = event.origin;
+          if (data.view === 'results' || data.view === 'form') recordView(data.view, data.mode === 'replace');
           break;
         case 'sec-calc-title':
           if (typeof data.title === 'string' && data.title.length < 200) {
@@ -413,6 +419,31 @@
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) e.preventDefault();
     }, true);
+
+    // ---- Back and Forward ----
+    // The results page adds ?view=results to this page's address. Back and Forward tell the app which
+    // page to show; it keeps the results in memory, so going forward to them is instant.
+    // A refresh always starts on the form, so the address is tidied at load.
+    let appWindow = null, appOrigin = '*';
+    function urlFor(view) {
+      const url = new URL(window.location.href);
+      if (view === 'results') url.searchParams.set('view', 'results'); else url.searchParams.delete('view');
+      return url.pathname + url.search + url.hash;
+    }
+    function currentView() {
+      return (history.state && history.state.secView) || (new URLSearchParams(window.location.search).get('view') === 'results' ? 'results' : 'form');
+    }
+    function recordView(view, replace) {
+      if (replace) { history.replaceState({ secView: view }, '', urlFor(view)); return; }
+      if (currentView() === view) return;
+      history.pushState({ secView: view }, '', urlFor(view));
+    }
+    window.addEventListener('popstate', () => {
+      if (!appWindow) return;
+      try { appWindow.postMessage({ type: 'sec-calc-go', view: currentView() }, appOrigin); } catch (e) {}
+    });
+    if (new URLSearchParams(window.location.search).has('view')) history.replaceState({ secView: 'form' }, '', urlFor('form'));
+    else history.replaceState({ secView: 'form' }, '', window.location.href);
 
     loadApp();
   </script>
