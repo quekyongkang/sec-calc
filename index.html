@@ -130,9 +130,14 @@
     <p>Loading the SEC Score Calculator<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
   </div>
 
+  <!-- sandbox: the app may not move this tab to another address on its own (only when tapped, e.g.
+       the email link). Stops iPhone Safari from swapping the address for Google's
+       "script.googleusercontent.com/userCodeAppPanel" page after the tab has sat in the background.
+       Links that open a new tab, downloads and pop-ups still work. -->
   <iframe
     id="app-frame"
     aria-label="SEC Aggregate Score Calculator"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-top-navigation-by-user-activation allow-storage-access-by-user-activation"
     allow="clipboard-write"
     referrerpolicy="strict-origin-when-cross-origin"></iframe>
 
