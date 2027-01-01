@@ -19,7 +19,12 @@
   <meta property="og:image" content="https://YOUR-USERNAME.github.io/YOUR-REPO/preview.png">
   -->
 
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Icons. New file names (-v2) so browsers that kept the old calculator icon fetch the new one.
+       Safari uses the PNG and apple-touch-icon; other browsers use the SVG. -->
+  <link rel="icon" href="icon-v2.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-v2-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="icon-v2-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon-v2.png" sizes="180x180">
 
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -67,7 +72,7 @@
     #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
     .calc {
-      width: 184px;
+      width: 216px;
       box-sizing: border-box;
       padding: 12px;
       border-radius: 18px;
@@ -80,7 +85,7 @@
     .screen { display: block; border-radius: 10px; background: var(--disp); padding: 0 12px; height: 64px; overflow: hidden; }
     .ldr-reel { display: block; }
     .ldr-row { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; height: 64px; text-align: right; }
-    .ldr-path { font: 600 11px/14px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--muted); }
+    .ldr-path { font: 600 11px/14px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--muted); white-space: nowrap; }
     .ldr-agg { font: 700 22px/28px 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--pri); letter-spacing: .01em; }
     .keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
     .key { display: block; height: 22px; border-radius: 6px; background: var(--key); }
@@ -179,8 +184,8 @@
         ['jc', 'Junior College', 'L1R4'], ['jc', 'Millennia Institute', 'L1R4'],
         ['poly', 'Polytechnic', 'ELR2B2-A'], ['poly', 'Polytechnic', 'ELR2B2-B'],
         ['poly', 'Polytechnic', 'ELR2B2-C'], ['poly', 'Polytechnic', 'ELR2B2-D'],
-        ['pfp', 'Polytechnic Foundation Programme', 'ELMAB3'],
-        ['arts', 'Arts Institutions', 'Diploma'], ['nafa', 'NAFA Foundation', 'Programme'],
+        ['pfp', 'Poly Foundation Programme', 'ELMAB3'],
+        ['arts', 'Arts Institution Diploma', 'B4'], ['nafa', 'NAFA Foundation Programme', 'ELMAB3'],
         ['ite', 'ITE 2-Year', 'ELMAB3'], ['ite', 'ITE 3-Year', 'R2B2'], ['ite', 'ITE 3-Year', 'R1B3-A'],
         ['ite', 'ITE 3-Year', 'R1B3-B'], ['ite', 'ITE 3-Year', 'R1B3-C'], ['ite', 'ITE 3-Year', 'B4']
       ];
