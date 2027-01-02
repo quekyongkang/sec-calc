@@ -162,7 +162,7 @@
     const APP_URL = 'https://script.google.com/macros/s/AKfycbyiHAqc4Nh_Azk8Y62Yz5aPyq6oqJ4OoGMfSiEF7EojkwP9FFSHMNdj0ju0pwP9aRFRqQ/exec';
     // =====================================================================
 
-    const frame = document.getElementById('app-frame');
+    let frame = document.getElementById('app-frame'); // replaced when the calculator is put away on iPhone (see below)
     const loader = document.getElementById('loader');
     let fallbackHideTimer = null;
 
@@ -321,17 +321,29 @@
     // The iframe "load" event fires when Google's outer page loads, a moment before
     // the calculator inside it is drawn. If the web app sends "sec-calc-ready" we use
     // that; otherwise we hide the loader shortly after "load" so it never gets stuck.
-    frame.addEventListener('load', () => {
+    function onFrameLoad() {
       clearTimeout(fallbackHideTimer);
       fallbackHideTimer = setTimeout(hideLoader, 1500);
-    });
+    }
+    frame.addEventListener('load', onFrameLoad);
 
     window.addEventListener('message', (event) => {
       if (!isFromAppsScript(event.origin)) return;
       const data = event.data || {};
       switch (data.type) {
         case 'sec-calc-ready':
+          appWindow = event.source; appOrigin = event.origin;
+          if (pendingRestore) {
+            // Hand back what was on screen before the calculator was put away (see below).
+            try { event.source.postMessage({ type: 'sec-calc-restore', state: pendingRestore }, event.origin); } catch (e) {}
+            pendingRestore = null;
+          }
           hideLoader();
+          break;
+        case 'sec-calc-state':
+          appWindow = event.source; appOrigin = event.origin;
+          saveState(data.state);
+          if (parkWaiting) park();
           break;
         case 'sec-calc-reload':
           // Sent instead of window.top.location = scriptUrl (e.g. when the app goes
@@ -454,6 +466,72 @@
     });
     if (new URLSearchParams(window.location.search).has('view')) history.replaceState({ secView: 'form' }, '', urlFor('form'));
     else history.replaceState({ secView: 'form' }, '', window.location.href);
+
+    // ---- iPhone and iPad: put the calculator away while the tab is in the background ----
+    // Safari can reopen a tab that sat in the background on Google's inner address
+    // (script.googleusercontent.com/userCodeAppPanel, a blank page) instead of this page. That happens
+    // inside Safari, so nothing in the calculator can stop it. The fix is to have no Google frame in the
+    // tab while it is hidden: when the tab is hidden the calculator is taken out, and when it comes back
+    // it loads again (the loading screen shows for a moment) with everything put back. The calculator
+    // keeps this page up to date with what is on screen ("sec-calc-state"), kept in this tab only.
+    // A normal refresh still starts on the blank form.
+    const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const SAVE_KEY = 'secCalcOnScreen', PARK_KEY = 'secCalcPutAway';
+    let pendingRestore = null, parked = false, parkWaiting = false, parkTimer = null;
+    function store(key, value) { try { if (value == null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch (e) {} }
+    function stored(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+    let lastState = null;
+    function saveState(st) {
+      if (!st || typeof st !== 'object') return;
+      lastState = st;
+      try { const json = JSON.stringify(st); if (json.length < 2000000) store(SAVE_KEY, json); } catch (e) {}
+    }
+    function park() {
+      clearTimeout(parkTimer); parkWaiting = false;
+      if (parked || !document.hidden) return; // already away, or the person came straight back
+      parked = true;
+      store(PARK_KEY, '1');
+      // Take the frame out of the page (no history step, so Back and Forward are unchanged) and keep an
+      // empty copy ready to go back in.
+      const fresh = frame.cloneNode(false);
+      fresh.removeAttribute('src');
+      fresh.addEventListener('load', onFrameLoad);
+      frame.replaceWith(fresh);
+      frame = fresh;
+      appWindow = null;
+    }
+    function unpark() {
+      clearTimeout(parkTimer); parkWaiting = false;
+      if (!parked) return;
+      parked = false;
+      store(PARK_KEY, null);
+      pendingRestore = lastState;
+      loadApp();
+    }
+    if (IS_IOS) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          // Ask the calculator for a last update first; put it away when that arrives, or after 250 ms.
+          parkWaiting = true;
+          try { if (appWindow) appWindow.postMessage({ type: 'sec-calc-park' }, appOrigin); else frame.contentWindow.postMessage({ type: 'sec-calc-park' }, '*'); } catch (e) {}
+          clearTimeout(parkTimer);
+          parkTimer = setTimeout(park, 250);
+        } else {
+          unpark();
+        }
+      });
+      window.addEventListener('pagehide', () => { if (document.hidden || parkWaiting) park(); });
+      window.addEventListener('pageshow', () => { if (!document.hidden) unpark(); });
+    }
+    // Safari closed the tab in the background while the calculator was away: this load is Safari
+    // reopening it, so put everything back. (A normal refresh has no PARK_KEY and starts blank.)
+    if (stored(PARK_KEY) === '1') {
+      store(PARK_KEY, null);
+      try { pendingRestore = JSON.parse(stored(SAVE_KEY) || 'null'); } catch (e) { pendingRestore = null; }
+      lastState = pendingRestore;
+    } else {
+      store(SAVE_KEY, null);
+    }
 
     loadApp();
   </script>
